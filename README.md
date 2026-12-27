@@ -1,101 +1,59 @@
-# 📦 SmartStock: Sistema de Controle de Estoque Ágil
+# SmartStock
 
-## 📚 Descrição do Projeto
+Controle de estoque com leitura de código de barras. Se o produto já existe, a leitura abre a consulta. Se é novo, o código vai direto para o cadastro.
 
-O **SmartStock** é um sistema de controle de estoque simples e moderno, projetado para otimizar o fluxo de entrada e saída de produtos utilizando a leitura de códigos de barras. O projeto foi desenvolvido com uma arquitetura **full-stack**, seguindo os princípios **SOLID** para garantir um código limpo, modular e de fácil manutenção.
+[Ver a demonstração no YouTube](https://youtu.be/pfUC81NcQYs)
 
-### Funcionalidades principais:
+## Um exemplo de saída
 
-- **Gerenciar Produtos**: Cadastrar, consultar e visualizar todos os produtos em estoque.
-- **Movimentação de Estoque**: Realizar operações de entrada e saída de forma rápida, registrando a quantidade e o motivo de cada movimentação.
-- **Histórico Completo**: Acessar um histórico detalhado de todas as movimentações, com filtros dinâmicos por produto, tipo, motivo e período.
-- **Leitura Ágil**: O sistema detecta a leitura de códigos de barras em qualquer parte da aplicação para automatizar a busca e o preenchimento de dados.
+Na primeira inicialização, o [script do MongoDB](backend/docker/init-mongo.js) cria o **Produto Teste** com o código `7891234567890` e 10 unidades.
 
----
+1. Procure esse código na tela de produtos.
+2. Registre a saída de 3 unidades com o motivo `Venda`. O saldo passa para 7.
+3. Confira a movimentação no histórico. Tente retirar mais 8 unidades. O sistema deve recusar a saída e manter o saldo em 7.
 
-## 🚀 Tecnologias Utilizadas
+A regra está em [RemoverEstoqueUseCase](backend/src/main/java/com/lucasmks/domain/usecase/RemoverEstoqueUseCase.java). O [teste de estoque insuficiente](backend/src/test/java/com/lucasmks/RemoverEstoqueUseCaseTest.java) exercita essa regra sem passar pela interface.
 
-### 🔧 Backend (Java)
+## Como rodar
 
-- **Linguagem**: Java 21  
-- **Framework Web**: Spark Java (API REST)  
-- **Gerenciador de Dependências**: Maven  
-- **Banco de Dados**: MongoDB (driver oficial Java)  
-- **Arquitetura**: Clean Architecture (Domain, Use Cases, Repositories) com testes TDD  
-- **Logs**: SLF4J com Logback  
+Use JDK 21, Maven, Docker com Compose, Node.js 22 e npm.
 
-### 🎨 Frontend (Next.js)
-
-- **Framework**: Next.js  
-- **Linguagem**: TypeScript  
-- **Estilização**: Tailwind CSS  
-- **Componentes UI**: [shadcn/ui](https://ui.shadcn.com) (tabelas, formulários, botões, etc.)  
-- **Gerenciamento de Tabela**: TanStack Table (filtros, ordenação, paginação)  
-- **Notificações**: Sonner (toasts)  
-- **Hook Customizado**: `useGlobalBarcodeScanner` para detecção de códigos de barras  
-
----
-
-## ⚙️ Como Iniciar o Projeto
-
-Este projeto utiliza **Docker Compose** para configurar o ambiente MongoDB de forma rápida e consistente.
-
-### ✅ Pré-requisitos
-
-- Docker e Docker Compose instalados  
-- Java 21 JDK instalado  
-- Maven instalado  
-- Node.js e npm instalados  
-
-### ▶️ Passos de Execução
-
-1. **Clone o repositório**:
-
-```bash
-git clone https://github.com/seu-usuario/scanstock.git
-cd scanstock
-```
-
-2. **Inicie o banco de dados com Docker Compose**  
-Isso criará e inicializará o contêiner do MongoDB com dados de exemplo definidos em `docker/init-mongo.js`.
-
-```bash
+```sh
+git clone https://github.com/LucasMKS/SmartStock.git
+cd SmartStock/backend
 docker compose up -d
 ```
 
-3. **Execute o Backend**  
-A partir da pasta `backend/`, compile e execute a aplicação Java:
+O Compose sobe apenas o MongoDB, na porta `27017`. Os dados de exemplo são inseridos quando o volume está vazio. As credenciais do Compose são para desenvolvimento local.
 
-```bash
-cd backend
-mvn clean install
-mvn exec:java
+Quando o banco estiver pronto, inicie a API Java na mesma pasta.
+
+```sh
+mvn compile exec:java "-Dexec.mainClass=com.lucasmks.ApiApplication"
 ```
 
-A API estará disponível em: [http://localhost:4567](http://localhost:4567)
+Confira a [saúde da API](http://localhost:4567/api/health) e consulte o [produto de exemplo](http://localhost:4567/api/produtos/7891234567890).
 
-4. **Execute o Frontend**  
-A partir da pasta `frontend/`, instale as dependências e inicie o servidor de desenvolvimento:
+Em outro terminal, a partir da raiz do repositório, entre em `frontend` e crie o arquivo `.env.local` com esta linha. O sufixo `/api` faz parte do endereço.
 
-```bash
-cd ../frontend
+```dotenv
+NEXT_PUBLIC_API_BASE_URL=http://localhost:4567/api
+```
+
+```sh
+cd frontend
 npm install
 npm run dev
 ```
 
-O frontend estará disponível em: [http://localhost:3000](http://localhost:3000)
+Abra [localhost:3000](http://localhost:3000). Se alterar o arquivo de ambiente, reinicie o servidor do Next.js.
 
----
+## Onde o código fica
 
-## 🎥 Demonstração em Vídeo
+- A [leitura do código de barras](frontend/src/hooks/useGlobalBarcodeScanner.ts) fica na interface em Next.js e TypeScript.
+- A [API em Spark Java](backend/src/main/java/com/lucasmks/api/controller) recebe as requisições de produtos, histórico e painel.
+- Os [casos de uso](backend/src/main/java/com/lucasmks/domain/usecase) dependem de interfaces de repositório. A [persistência em MongoDB](backend/src/main/java/com/lucasmks/infrastructure/persistence) fica separada dessas regras.
 
-Assista a um breve vídeo de demonstração das funcionalidades do sistema em ação:
+Para rodar os testes, execute `mvn test` em `backend`. Para parar o banco, use `docker compose down` na mesma pasta.
 
-👉 [Clique aqui para assistir no YouTube](https://youtu.be/pfUC81NcQYs)  
-[![Assista à demonstração](https://img.youtube.com/vi/pfUC81NcQYs/0.jpg)](https://youtu.be/pfUC81NcQYs)
-
----
-
-## 📎 Licença
-
-Este projeto está sob a licença MIT. Veja o arquivo `LICENSE` para mais detalhes.
+[Licença MIT](LICENSE)
