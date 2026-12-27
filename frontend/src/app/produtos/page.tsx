@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { Suspense, useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { get } from "@/lib/api";
@@ -70,6 +70,14 @@ import ProdutoDetalhes from "@/components/ProdutoDetalhes";
 import { useGlobalBarcodeScanner } from "@/hooks/useGlobalBarcodeScanner";
 
 export default function ProdutosPage() {
+  return (
+    <Suspense fallback={<p role="status" className="p-6">Carregando produtos…</p>}>
+      <ConteudoProdutos />
+    </Suspense>
+  );
+}
+
+function ConteudoProdutos() {
   const searchParams = useSearchParams();
 
   // Estados do componente
